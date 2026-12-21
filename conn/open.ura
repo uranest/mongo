@@ -1,0 +1,89 @@
+fn errorText() String:
+    if self.err == []:
+        return "mongo failed\n"
+    out String
+    i i32 = 8
+    while i < 512:
+        letter char = self.err[i] as char
+        if letter == 0 as char:
+            break
+        out.push(letter)
+        i += 1
+    if out.size == 0:
+        return "mongo failed\n"
+    return $"{out}\n"
+
+fn setError(text String):
+    if self.err == []:
+        return
+    cstd::memset(self.err, 0, 512)
+    i i32 = 0
+    while i < text.size and i < 503:
+        self.err[8 + i] = text.data[i] as i8
+        i += 1
+
+fn bsonOf(json String) i8[]:
+    return bson::bson_new_from_json(json.chars(), -1, self.err)
+
+fn jsonOf(doc i8[]) String:
+    raw i8[] = bson::bson_as_relaxed_extended_json(doc, [])
+    empty String
+    if raw == []:
+        return empty
+    text String = String::new(raw)
+    bson::bson_free(raw)
+    return text
+
+pub fn open(uri String, name String) Promise<Mongo>:
+    mongoc::mongoc_init()
+    err i8[] = cstd::malloc(512)
+    if err == []:
+        mongoc::mongoc_cleanup()
+        return Promise::fail("mongo: out of memory\n")
+    cstd::memset(err, 0, 512)
+    client i8[] = mongoc::mongoc_client_new(uri.chars())
+    db Mongo = {client: client, database: [], err: err}
+    if client == []:
+        db.setError("mongo uri failed")
+        msg String = db.errorText()
+        db.close()
+        return Promise::fail(msg)
+    pingText String = "{}"
+    pingDoc Json = Json::object()
+    pingDoc.put("ping", Json::num(1))
+    pingText = pingDoc.encode()
+    ping i8[] = bson::bson_new_from_json(pingText.chars(), -1, err)
+    reply i8[] = bson::bson_new()
+    admin String = "admin"
+    if not mongoc::mongoc_client_command_simple(client, admin.chars(), ping, [], reply, err):
+        msg String = db.errorText()
+        bson::bson_destroy(ping)
+        bson::bson_destroy(reply)
+        db.close()
+        return Promise::fail(msg)
+    bson::bson_destroy(ping)
+    bson::bson_destroy(reply)
+    database i8[] = mongoc::mongoc_client_get_database(client, name.chars())
+    if database == []:
+        db.setError("mongo database failed")
+        msg String = db.errorText()
+        db.close()
+        return Promise::fail(msg)
+    db.database = database
+    return Promise::ok(db)
+
+fn close() Status:
+    empty bool = self.client == []
+    if empty:
+        return Status::ok()
+    mongoc::mongoc_database_destroy(self.database)
+    mongoc::mongoc_client_destroy(self.client)
+    mongoc::mongoc_cleanup()
+    cstd::free(self.err)
+    self.client = []
+    self.database = []
+    self.err = []
+    return Status::ok()
+
+fn ready() bool:
+    return self.client != [] and self.database != []

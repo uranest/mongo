@@ -1,0 +1,61 @@
+use "@/core"
+use "@/json"
+use "@/mongo"
+use "@/test"
+
+db Mongo = match Mongo::open("mongodb://127.0.0.1:27017", "mongo-lib"):
+           case fail(e):
+               test::fail("open", e.trim())
+               return test::finish()
+           case pending():
+               test::fail("open", "pending")
+               return test::finish()
+           case ok(got):
+               got
+
+match db.drop("notes", "{}"):
+    case fail(e):
+        test::fail("drop", e.trim())
+    case pending():
+        test::fail("drop", "pending")
+    case ok():
+        test::same("drop", "ok", "ok")
+
+match db.index("notes", "id", True):
+    case fail(e):
+        test::fail("index", e.trim())
+    case pending():
+        test::fail("index", "pending")
+    case ok():
+        test::same("index", "ok", "ok")
+
+id i32 = 0
+note Json = Json::object()
+note.put("text", Json::text("hello"))
+match db.insert("notes", note.encode()):
+    case fail(e):
+        test::fail("insert", e.trim())
+    case pending():
+        test::fail("insert", "pending")
+    case ok(got):
+        id = got
+        test::check("insert", got > 0)
+
+match db.find("notes", "{}"):
+    case fail(e):
+        test::fail("find", e.trim())
+    case pending():
+        test::fail("find", "pending")
+    case ok(rows):
+        test::holds("find", rows.encode(), "hello")
+        test::holds("find-id", rows.encode(), $"{id}")
+
+match db.close():
+    case fail(e):
+        test::fail("close", e.trim())
+    case pending():
+        test::fail("close", "pending")
+    case ok():
+        test::same("close", "ok", "ok")
+
+return test::finish()

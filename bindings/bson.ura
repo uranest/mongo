@@ -1,0 +1,9 @@
+link "bson-1.0"
+
+mod bson:
+    proto bson_new() i8[]
+    proto bson_destroy(b i8[]) void
+    proto bson_new_from_json(data char[], len i64, error i8[]) i8[]
+    proto bson_as_relaxed_extended_json(b i8[], length i8[]) i8[]
+    proto bson_free(mem i8[]) void
+    proto bson_append_int32(b i8[], key char[], keylen i32, value i32) bool

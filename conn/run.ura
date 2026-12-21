@@ -1,0 +1,152 @@
+fn collection(name String) i8[]:
+    if self.database == []:
+        self.setError("mongo is closed")
+        empty i8[] = []
+        return empty
+    return mongoc::mongoc_database_get_collection(self.database, name.chars())
+
+fn nextId(coll String) i32:
+    query Json = Json::object()
+    query.put("_id", Json::text(coll))
+    inc Json = Json::object()
+    inc.put("n", Json::num(1))
+    update Json = Json::object()
+    update.put("$inc", inc)
+    cmdDoc Json = Json::object()
+    cmdDoc.put("findAndModify", Json::text("counters"))
+    cmdDoc.put("query", query)
+    cmdDoc.put("update", update)
+    cmdDoc.put("upsert", Json::flag(True))
+    cmdDoc.put("new", Json::flag(True))
+    cmd i8[] = self.bsonOf(cmdDoc.encode())
+    if cmd == []:
+        return -1
+    reply i8[] = bson::bson_new()
+    ok bool = mongoc::mongoc_database_command_simple(self.database, cmd, [], reply, self.err)
+    bson::bson_destroy(cmd)
+    if not ok:
+        bson::bson_destroy(reply)
+        return -1
+    raw String = self.jsonOf(reply)
+    bson::bson_destroy(reply)
+    parsed Json = match Json::parse(raw):
+                  case fail(_):
+                      self.setError("mongo counter failed")
+                      return -1
+                  case pending():
+                      self.setError("mongo counter pending")
+                      return -1
+                  case ok(got):
+                      got
+    return parsed.field("value").field("n").asNum() as i32
+
+fn find(coll String, filterJson String) Promise<Json>:
+    if not self.ready():
+        return Promise::fail("mongo is closed\n")
+    filterText String = filterJson
+    if filterText.size == 0:
+        filterText = "{}"
+    collection i8[] = self.collection(coll)
+    if collection == []:
+        return Promise::fail(self.errorText())
+    filter i8[] = self.bsonOf(filterText)
+    if filter == []:
+        mongoc::mongoc_collection_destroy(collection)
+        return Promise::fail(self.errorText())
+    sort Json = Json::object()
+    sort.put("id", Json::num(1))
+    optsDoc Json = Json::object()
+    optsDoc.put("sort", sort)
+    opts i8[] = self.bsonOf(optsDoc.encode())
+    cursor i8[] = mongoc::mongoc_collection_find_with_opts(collection, filter, opts, [])
+    rows Json = Json::array()
+    doc i8[] = []
+    while mongoc::mongoc_cursor_next(cursor, &doc):
+        raw String = self.jsonOf(doc)
+        item Json = match Json::parse(raw):
+                    case fail(_):
+                        Json::nil()
+                    case pending():
+                        Json::nil()
+                    case ok(got):
+                        got
+        if item.kind == JsonKind::MAP:
+            rows.add(item)
+    failed bool = mongoc::mongoc_cursor_error(cursor, self.err)
+    mongoc::mongoc_cursor_destroy(cursor)
+    bson::bson_destroy(opts)
+    bson::bson_destroy(filter)
+    mongoc::mongoc_collection_destroy(collection)
+    if failed:
+        return Promise::fail(self.errorText())
+    return Promise::ok(rows)
+
+fn insert(coll String, docJson String) Promise<i32>:
+    if not self.ready():
+        return Promise::fail("mongo is closed\n")
+    collection i8[] = self.collection(coll)
+    if collection == []:
+        return Promise::fail(self.errorText())
+    doc i8[] = self.bsonOf(docJson)
+    if doc == []:
+        mongoc::mongoc_collection_destroy(collection)
+        return Promise::fail(self.errorText())
+    id i32 = self.nextId(coll)
+    if id < 1:
+        bson::bson_destroy(doc)
+        mongoc::mongoc_collection_destroy(collection)
+        return Promise::fail(self.errorText())
+    key String = "id"
+    bson::bson_append_int32(doc, key.chars(), 2, id)
+    ok bool = mongoc::mongoc_collection_insert_one(collection, doc, [], [], self.err)
+    bson::bson_destroy(doc)
+    mongoc::mongoc_collection_destroy(collection)
+    if not ok:
+        return Promise::fail(self.errorText())
+    return Promise::ok(id)
+
+fn drop(coll String, filterJson String) Status:
+    if not self.ready():
+        return Status::fail("mongo is closed\n")
+    filterText String = filterJson
+    if filterText.size == 0:
+        filterText = "{}"
+    collection i8[] = self.collection(coll)
+    if collection == []:
+        return Status::fail(self.errorText())
+    filter i8[] = self.bsonOf(filterText)
+    if filter == []:
+        mongoc::mongoc_collection_destroy(collection)
+        return Status::fail(self.errorText())
+    ok bool = mongoc::mongoc_collection_delete_many(collection, filter, [], [], self.err)
+    bson::bson_destroy(filter)
+    mongoc::mongoc_collection_destroy(collection)
+    if not ok:
+        return Status::fail(self.errorText())
+    return Status::ok()
+
+fn index(coll String, field String, unique bool) Status:
+    if not self.ready():
+        return Status::fail("mongo is closed\n")
+    keysDoc Json = Json::object()
+    keysDoc.put(field, Json::num(1))
+    indexSpec Json = Json::object()
+    indexSpec.put("key", keysDoc)
+    indexSpec.put("name", Json::text($"{field}_1"))
+    if unique:
+        indexSpec.put("unique", Json::flag(True))
+    list Json = Json::array()
+    list.add(indexSpec)
+    cmdDoc Json = Json::object()
+    cmdDoc.put("createIndexes", Json::text(coll))
+    cmdDoc.put("indexes", list)
+    cmd i8[] = self.bsonOf(cmdDoc.encode())
+    if cmd == []:
+        return Status::fail(self.errorText())
+    reply i8[] = bson::bson_new()
+    ok bool = mongoc::mongoc_database_command_simple(self.database, cmd, [], reply, self.err)
+    bson::bson_destroy(cmd)
+    bson::bson_destroy(reply)
+    if ok:
+        return Status::ok()
+    return Status::fail(self.errorText())

@@ -1,0 +1,9 @@
+@/
+build/
+main
+check
+*.ll
+*.o
+*.ucg
+*.ast
+.DS_Store

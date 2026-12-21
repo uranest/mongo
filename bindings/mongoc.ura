@@ -1,0 +1,20 @@
+link "mongoc-1.0"
+
+mod mongoc:
+    proto mongoc_init() void
+    proto mongoc_cleanup() void
+    proto mongoc_client_new(uri char[]) i8[]
+    proto mongoc_client_destroy(client i8[]) void
+    proto mongoc_client_get_database(client i8[], name char[]) i8[]
+    proto mongoc_client_command_simple(client i8[], db char[], command i8[], prefs i8[], reply i8[], error i8[]) bool
+    proto mongoc_database_destroy(db i8[]) void
+    proto mongoc_database_get_collection(db i8[], name char[]) i8[]
+    proto mongoc_database_command_simple(db i8[], command i8[], prefs i8[], reply i8[], error i8[]) bool
+    proto mongoc_collection_destroy(coll i8[]) void
+    proto mongoc_collection_find_with_opts(coll i8[], filter i8[], opts i8[], prefs i8[]) i8[]
+    proto mongoc_collection_insert_one(coll i8[], doc i8[], opts i8[], reply i8[], error i8[]) bool
+    proto mongoc_collection_delete_many(coll i8[], filter i8[], opts i8[], reply i8[], error i8[]) bool
+    proto mongoc_collection_create_index_with_opts(coll i8[], keys i8[], opt i8[], opts i8[], reply i8[], error i8[]) bool
+    proto mongoc_cursor_next(cursor i8[], doc &i8[]) bool
+    proto mongoc_cursor_error(cursor i8[], error i8[]) bool
+    proto mongoc_cursor_destroy(cursor i8[]) void

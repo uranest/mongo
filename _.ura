@@ -1,0 +1,54 @@
+// uranest/mongo — libmongoc for ura.
+//
+//     use "@/mongo"
+//     match Mongo::open("mongodb://127.0.0.1:27017", "app"):
+//         case ok(db): db.find("users", "{}")
+//         case fail(e): io::err(e.chars())
+
+use "@/core"
+use "@/cstd"
+use "@/json"
+
+@if has("mongoc-1.0") and has("bson-1.0"):
+    use "./bindings"
+    use "./conn"
+@else:
+    struct Mongo:
+        client i8[]
+        database i8[]
+        err i8[]
+
+        pub fn open(uri String, name String) Promise<Mongo>:
+            return Promise::fail("mongo: library not found\n")
+
+        fn close() Status:
+            return Status::ok()
+
+        fn ready() bool:
+            return False
+
+        fn find(coll String, filterJson String) Promise<Json>:
+            return Promise::fail("mongo: library not found\n")
+
+        fn insert(coll String, docJson String) Promise<i32>:
+            return Promise::fail("mongo: library not found\n")
+
+        fn drop(coll String, filterJson String) Status:
+            return Status::fail("mongo: library not found\n")
+
+        fn index(coll String, field String, unique bool) Status:
+            return Status::fail("mongo: library not found\n")
+
+    operator = (left &Mongo, right &Mongo):
+        left.client = right.client
+        left.database = right.database
+        left.err = right.err
+        right.client = []
+        right.database = []
+        right.err = []
+
+    operator clean(db &Mongo):
+        db.client = []
+        db.database = []
+        db.err = []
+@end
