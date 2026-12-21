@@ -42,7 +42,12 @@ pub fn open(uri String, name String) Promise<Mongo>:
         return Promise::fail("mongo: out of memory\n")
     cstd::memset(err, 0, 512)
     client i8[] = mongoc::mongoc_client_new(uri.chars())
-    db Mongo = {client: client, database: [], err: err}
+    lock Mutex = Mutex::new()
+    if not lock.ready:
+        cstd::free(err)
+        mongoc::mongoc_cleanup()
+        return Promise::fail("mongo: out of memory\n")
+    db Mongo = {client: client, database: [], err: err, lock: lock}
     if client == []:
         db.setError("mongo uri failed")
         msg String = db.errorText()
@@ -80,6 +85,7 @@ fn close() Status:
     mongoc::mongoc_client_destroy(self.client)
     mongoc::mongoc_cleanup()
     cstd::free(self.err)
+    self.lock.close()
     self.client = []
     self.database = []
     self.err = []

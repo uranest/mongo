@@ -62,17 +62,19 @@ fn main() i32:
     return 0
 ```
 
-A dropped `Mongo` closes itself. `close()` is still there when you want the status.
+A dropped `Mongo` closes itself. `close()` is still there when you want the status. Calls on one `Mongo` wait on a `Mutex`, so several HTTP workers can share it.
 
 ## API
 
 | Call | Result |
 |---|---|
 | `Mongo::open(uri, name)` | `Promise<Mongo>` |
-| `db.find(coll, filterJson)` | `Promise<Json>` list, sorted by `id` |
-| `db.insert(coll, docJson)` | `Promise<i32>` assigned `id` |
-| `db.drop(coll, filterJson)` | `Status` |
+| `db.find(coll, filterJson)` / `db.find(coll, filter)` | `Promise<Json>` list, sorted by `id` |
+| `db.insert(coll, docJson)` / `db.insert(coll, doc)` | `Promise<i32>` assigned `id` |
+| `db.put(coll, doc)` | insert that document and return `Status` |
+| `db.drop(coll, filterJson)` / `db.drop(coll, filter)` | `Status` |
 | `db.index(coll, field, unique)` | `Status` |
+| `db.count(coll)` | row count, or `-1` if the list failed |
 | `db.ready()` | `bool` |
 | `db.close()` | `Status` |
 

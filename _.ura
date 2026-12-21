@@ -31,14 +31,29 @@ use "@/json"
         fn find(coll String, filterJson String) Promise<Json>:
             return Promise::fail("mongo: library not found\n")
 
+        fn find(coll String, filter Json) Promise<Json>:
+            return Promise::fail("mongo: library not found\n")
+
         fn insert(coll String, docJson String) Promise<i32>:
+            return Promise::fail("mongo: library not found\n")
+
+        fn insert(coll String, doc Json) Promise<i32>:
             return Promise::fail("mongo: library not found\n")
 
         fn drop(coll String, filterJson String) Status:
             return Status::fail("mongo: library not found\n")
 
+        fn drop(coll String, filter Json) Status:
+            return Status::fail("mongo: library not found\n")
+
         fn index(coll String, field String, unique bool) Status:
             return Status::fail("mongo: library not found\n")
+
+        fn put(coll String, doc Json) Status:
+            return Status::fail("mongo: library not found\n")
+
+        fn count(coll String) i32:
+            return -1
 
     operator = (left &Mongo, right &Mongo):
         left.client = right.client

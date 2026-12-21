@@ -2,6 +2,7 @@ struct Mongo:
     client i8[]
     database i8[]
     err i8[]
+    lock Mutex
 
     use "./open"
     use "./run"
@@ -16,9 +17,11 @@ operator = (left &Mongo, right &Mongo):
         mongoc::mongoc_client_destroy(left.client)
         mongoc::mongoc_cleanup()
         cstd::free(left.err)
+        left.lock.close()
     left.client = right.client
     left.database = right.database
     left.err = right.err
+    left.lock = right.lock
     right.client = []
     right.database = []
     right.err = []
@@ -31,6 +34,7 @@ operator clean(db &Mongo):
     mongoc::mongoc_client_destroy(db.client)
     mongoc::mongoc_cleanup()
     cstd::free(db.err)
+    db.lock.close()
     db.client = []
     db.database = []
     db.err = []
