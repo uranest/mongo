@@ -13,6 +13,7 @@ use "@/json"
     use "./bindings"
     use "./conn"
 @else:
+    io::err("mongo: library not found\n")
     struct Mongo:
         client i8[]
         database i8[]

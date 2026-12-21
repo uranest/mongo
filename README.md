@@ -96,7 +96,15 @@ If the library is missing, `Mongo::open` fails with a clear reason.
 ura install mongo
 ```
 
-Needs `libmongoc-1.0` and `libbson-1.0`. Point `URA_LIBC` at the folder that holds them when they are not on the system path.
+Needs `libmongoc-1.0` and `libbson-1.0`.
+
+```
+make          # install libmongoc and libbson if they are missing, any OS and arch
+make server   # install mongod if missing, then listen on 27017
+make check
+```
+
+`make` writes the shared libraries into `./native`. Point `URA_LIBC` at that folder when they are not on the system path.
 
 ## Used by
 

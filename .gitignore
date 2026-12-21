@@ -7,3 +7,4 @@ check
 *.ucg
 *.ast
 .DS_Store
+native/
