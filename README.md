@@ -23,14 +23,14 @@ use "@/json"
 use "@/mongo"
 
 fn main() i32:
-    db Mongo = match Mongo::open("mongodb://127.0.0.1:27017", "app"):
-               case fail(why):
-                   io::err(why.chars())
-                   return 1
-               case pending():
-                   return 1
-               case ok(got):
-                   got
+    db Mongo::Db = match Mongo::Db::open("mongodb://127.0.0.1:27017", "app"):
+                   case fail(why):
+                       io::err(why.chars())
+                       return 1
+                   case pending():
+                       return 1
+                   case ok(got):
+                       got
 
     note Json = Json::object()
     note.put("text", Json::text("hello"))
@@ -62,13 +62,13 @@ fn main() i32:
     return 0
 ```
 
-A dropped `Mongo` closes itself. `close()` is still there when you want the status. Calls on one `Mongo` wait on a `Mutex`, so several HTTP workers can share it.
+A dropped `Mongo::Db` closes itself. `close()` is still there when you want the status. Calls on one `Mongo::Db` wait on a `Mutex`, so several HTTP workers can share it.
 
 ## API
 
 | Call | Result |
 |---|---|
-| `Mongo::open(uri, name)` | `Promise<Mongo>` |
+| `Mongo::Db::open(uri, name)` | `Promise<Mongo::Db>` |
 | `db.find(coll, filterJson)` / `db.find(coll, filter)` | `Promise<Json>` list, sorted by `id` |
 | `db.insert(coll, docJson)` / `db.insert(coll, doc)` | `Promise<i32>` assigned `id` |
 | `db.put(coll, doc)` | insert that document and return `Status` |
@@ -90,7 +90,7 @@ conn/open.ura
 conn/run.ura
 ```
 
-If the library is missing, `Mongo::open` fails with a clear reason.
+If the library is missing, `Mongo::Db::open` fails with a clear reason.
 
 ## Install
 

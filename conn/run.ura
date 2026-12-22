@@ -11,6 +11,10 @@ fn collection(name String) i8[]:
         return empty
     return mongoc::mongoc_database_get_collection(self.database, name.chars())
 
+fn missCounter(why String) i32:
+    self.setError(why)
+    return -1
+
 fn nextId(coll String) i32:
     query Json = Json::object()
     query.put("_id", Json::text(coll))
@@ -36,14 +40,9 @@ fn nextId(coll String) i32:
     raw String = self.jsonOf(reply)
     bson::bson_destroy(reply)
     parsed Json = match Json::parse(raw):
-                  case fail(_):
-                      self.setError("mongo counter failed")
-                      return -1
-                  case pending():
-                      self.setError("mongo counter pending")
-                      return -1
-                  case ok(got):
-                      got
+                  case fail(_):   return self.missCounter("mongo counter failed")
+                  case pending(): return self.missCounter("mongo counter pending")
+                  case ok(got):   got
     return parsed.field("value").field("n").asNum() as i32
 
 fn find(coll String, filter Json) Promise<Json>:
@@ -78,13 +77,10 @@ fn find(coll String, filterJson String) Promise<Json>:
     while mongoc::mongoc_cursor_next(cursor, &doc):
         raw String = self.jsonOf(doc)
         item Json = match Json::parse(raw):
-                    case fail(_):
-                        Json::nil()
-                    case pending():
-                        Json::nil()
-                    case ok(got):
-                        got
-        if item.kind == JsonKind::MAP:
+                    case fail(_):   Json::nil()
+                    case pending(): Json::nil()
+                    case ok(got):   got
+        if item.kind == Json::JsonKind::MAP:
             rows.add(item)
     failed bool = mongoc::mongoc_cursor_error(cursor, self.err)
     mongoc::mongoc_cursor_destroy(cursor)
@@ -214,7 +210,7 @@ fn count(coll String) i32:
         case pending():
             return -1
         case ok(doc):
-            if doc.kind != JsonKind::LIST:
+            if doc.kind != Json::JsonKind::LIST:
                 return -1
             return doc.list.size
     return -1

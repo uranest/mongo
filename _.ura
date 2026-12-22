@@ -1,7 +1,7 @@
 // uranest/mongo — libmongoc for ura.
 //
 //     use "@/mongo"
-//     match Mongo::open("mongodb://127.0.0.1:27017", "app"):
+//     match Mongo::Db::open("mongodb://127.0.0.1:27017", "app"):
 //         case ok(db): db.find("users", "{}")
 //         case fail(e): io::err(e.chars())
 
@@ -11,51 +11,86 @@ use "@/json"
 
 @if has("mongoc-1.0") and has("bson-1.0"):
     use "./bindings"
-    use "./conn"
+    mod Mongo:
+        use "./conn"
+
+    operator = (left &Mongo::Db, right &Mongo::Db):
+        same bool = left.client == right.client
+        if same:
+            return
+        live bool = left.client != []
+        if live:
+            mongoc::mongoc_database_destroy(left.database)
+            mongoc::mongoc_client_destroy(left.client)
+            mongoc::mongoc_cleanup()
+            cstd::free(left.err)
+            left.lock.close()
+        left.client = right.client
+        left.database = right.database
+        left.err = right.err
+        left.lock = right.lock
+        right.client = []
+        right.database = []
+        right.err = []
+
+    operator clean(db &Mongo::Db):
+        empty bool = db.client == []
+        if empty:
+            return
+        mongoc::mongoc_database_destroy(db.database)
+        mongoc::mongoc_client_destroy(db.client)
+        mongoc::mongoc_cleanup()
+        cstd::free(db.err)
+        db.lock.close()
+        db.client = []
+        db.database = []
+        db.err = []
 @else:
     io::err("mongo: library not found\n")
-    struct Mongo:
-        client i8[]
-        database i8[]
-        err i8[]
 
-        pub fn open(uri String, name String) Promise<Mongo>:
-            return Promise::fail("mongo: library not found\n")
+    mod Mongo:
+        struct Db:
+            client i8[]
+            database i8[]
+            err i8[]
 
-        fn close() Status:
-            return Status::ok()
+            pub fn open(uri String, name String) Promise<Mongo::Db>:
+                return Promise::fail("mongo: library not found\n")
 
-        fn ready() bool:
-            return False
+            fn close() Status:
+                return Status::ok()
 
-        fn find(coll String, filterJson String) Promise<Json>:
-            return Promise::fail("mongo: library not found\n")
+            fn ready() bool:
+                return False
 
-        fn find(coll String, filter Json) Promise<Json>:
-            return Promise::fail("mongo: library not found\n")
+            fn find(coll String, filterJson String) Promise<Json>:
+                return Promise::fail("mongo: library not found\n")
 
-        fn insert(coll String, docJson String) Promise<i32>:
-            return Promise::fail("mongo: library not found\n")
+            fn find(coll String, filter Json) Promise<Json>:
+                return Promise::fail("mongo: library not found\n")
 
-        fn insert(coll String, doc Json) Promise<i32>:
-            return Promise::fail("mongo: library not found\n")
+            fn insert(coll String, docJson String) Promise<i32>:
+                return Promise::fail("mongo: library not found\n")
 
-        fn drop(coll String, filterJson String) Status:
-            return Status::fail("mongo: library not found\n")
+            fn insert(coll String, doc Json) Promise<i32>:
+                return Promise::fail("mongo: library not found\n")
 
-        fn drop(coll String, filter Json) Status:
-            return Status::fail("mongo: library not found\n")
+            fn drop(coll String, filterJson String) Status:
+                return Status::fail("mongo: library not found\n")
 
-        fn index(coll String, field String, unique bool) Status:
-            return Status::fail("mongo: library not found\n")
+            fn drop(coll String, filter Json) Status:
+                return Status::fail("mongo: library not found\n")
 
-        fn put(coll String, doc Json) Status:
-            return Status::fail("mongo: library not found\n")
+            fn index(coll String, field String, unique bool) Status:
+                return Status::fail("mongo: library not found\n")
 
-        fn count(coll String) i32:
-            return -1
+            fn put(coll String, doc Json) Status:
+                return Status::fail("mongo: library not found\n")
 
-    operator = (left &Mongo, right &Mongo):
+            fn count(coll String) i32:
+                return -1
+
+    operator = (left &Mongo::Db, right &Mongo::Db):
         left.client = right.client
         left.database = right.database
         left.err = right.err
@@ -63,7 +98,7 @@ use "@/json"
         right.database = []
         right.err = []
 
-    operator clean(db &Mongo):
+    operator clean(db &Mongo::Db):
         db.client = []
         db.database = []
         db.err = []

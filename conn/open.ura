@@ -34,7 +34,7 @@ fn jsonOf(doc i8[]) String:
     bson::bson_free(raw)
     return text
 
-pub fn open(uri String, name String) Promise<Mongo>:
+pub fn open(uri String, name String) Promise<Mongo::Db>:
     mongoc::mongoc_init()
     err i8[] = cstd::malloc(512)
     if err == []:
@@ -47,7 +47,7 @@ pub fn open(uri String, name String) Promise<Mongo>:
         cstd::free(err)
         mongoc::mongoc_cleanup()
         return Promise::fail("mongo: out of memory\n")
-    db Mongo = {client: client, database: [], err: err, lock: lock}
+    db Mongo::Db = {client: client, database: [], err: err, lock: lock}
     if client == []:
         db.setError("mongo uri failed")
         msg String = db.errorText()
