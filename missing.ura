@@ -1,0 +1,64 @@
+fn mongoMissDir() String:
+    raw String = fs::join(env::home(), ".ura/deps/mongo")
+    if fs::exists(raw):
+        return fs::real(raw)
+    return raw
+
+fn mongoMissHint() String:
+    path String = mongoMissDir()
+    return $"The Ura package mongo is installed.\nThe C library libmongoc and libbson is missing.\nura install installs Ura packages. make installs the C library.\n\nCopy this command, paste it in the terminal, and press Enter:\nmake -C {path}\n"
+
+mod Mongo:
+    struct Db:
+        client i8[]
+        database i8[]
+        err i8[]
+
+        pub fn open(uri String, name String) Promise<Mongo::Db>:
+            return Promise::fail(mongoMissHint())
+
+        fn close() Status:
+            return Status::ok()
+
+        fn ready() bool:
+            return False
+
+        fn find(coll String, filterJson String) Promise<Json>:
+            return Promise::fail(mongoMissHint())
+
+        fn find(coll String, filter Json) Promise<Json>:
+            return Promise::fail(mongoMissHint())
+
+        fn insert(coll String, docJson String) Promise<i32>:
+            return Promise::fail(mongoMissHint())
+
+        fn insert(coll String, doc Json) Promise<i32>:
+            return Promise::fail(mongoMissHint())
+
+        fn drop(coll String, filterJson String) Status:
+            return Status::fail(mongoMissHint())
+
+        fn drop(coll String, filter Json) Status:
+            return Status::fail(mongoMissHint())
+
+        fn index(coll String, field String, unique bool) Status:
+            return Status::fail(mongoMissHint())
+
+        fn put(coll String, doc Json) Status:
+            return Status::fail(mongoMissHint())
+
+        fn count(coll String) i32:
+            return -1
+
+operator = (left &Mongo::Db, right &Mongo::Db):
+    left.client = right.client
+    left.database = right.database
+    left.err = right.err
+    right.client = []
+    right.database = []
+    right.err = []
+
+operator clean(db &Mongo::Db):
+    db.client = []
+    db.database = []
+    db.err = []
