@@ -3,30 +3,14 @@ use "@/json"
 use "@/mongo"
 use "@/test"
 
-fn stop(name String, why String) i32:
-    test::fail(name, why)
-    return test::finish()
-
 db Mongo::Db = match Mongo::Db::open("mongodb://127.0.0.1:27017", "mongo-lib"):
-               case fail(e):   return stop("open", e.trim())
-               case pending(): return stop("open", "pending")
+               case fail(e):   return test::bail("open", e.trim())
+               case pending(): return test::bail("open", "pending")
                case ok(got):   got
 
-match db.drop("notes", "{}"):
-    case fail(e):
-        test::fail("drop", e.trim())
-    case pending():
-        test::fail("drop", "pending")
-    case ok():
-        test::same("drop", "ok", "ok")
+test::status("drop", db.drop("notes", "{}"))
 
-match db.index("notes", "id", True):
-    case fail(e):
-        test::fail("index", e.trim())
-    case pending():
-        test::fail("index", "pending")
-    case ok():
-        test::same("index", "ok", "ok")
+test::status("index", db.index("notes", "id", True))
 
 id i32 = 0
 note Json = Json::object()
@@ -49,12 +33,6 @@ match db.find("notes", "{}"):
         test::holds("find", rows.encode(), "hello")
         test::holds("find-id", rows.encode(), $"{id}")
 
-match db.close():
-    case fail(e):
-        test::fail("close", e.trim())
-    case pending():
-        test::fail("close", "pending")
-    case ok():
-        test::same("close", "ok", "ok")
+test::status("close", db.close())
 
 return test::finish()
