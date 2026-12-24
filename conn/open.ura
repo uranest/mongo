@@ -53,10 +53,9 @@ fn start(uri String, name String) Promise<Mongo::Db>:
         msg String = db.errorText()
         db.close()
         return Promise::fail(msg)
-    pingText String = "{}"
     pingDoc Json = Json::object()
     pingDoc.put("ping", Json::num(1))
-    pingText = pingDoc.encode()
+    pingText String = pingDoc.encode()
     ping i8[] = bson::bson_new_from_json(pingText.chars(), -1, err)
     reply i8[] = bson::bson_new()
     admin String = "admin"

@@ -81,13 +81,17 @@ A dropped `Mongo::Db` closes itself. `close()` is still there when you want the 
 
 ```
 _.ura
+missing.ura
 bindings/_.ura
 bindings/bson.ura
 bindings/mongoc.ura
 conn/_.ura
 conn/open.ura
 conn/run.ura
+conn/user.ura
 open.ura
+user/_.ura
+tests/_.ura
 ```
 
 If the library is missing, `Mongo::open` fails with a clear reason.
