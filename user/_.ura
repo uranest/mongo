@@ -1,0 +1,11 @@
+struct User:
+    name String
+    role String
+    password String
+
+    pub fn new(name String, role String, password String) Mongo::User:
+        user Mongo::User
+        user.name = name
+        user.role = role
+        user.password = password
+        return user

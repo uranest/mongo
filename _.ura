@@ -15,8 +15,14 @@ use "@/json"
 @if has("mongoc-1.0") and has("bson-1.0"):
     use "./bindings"
     mod Mongo:
+        use "./user"
         use "./conn"
         use "./open"
+
+    operator = (left &Mongo::User, right &Mongo::User):
+        left.name = right.name
+        left.role = right.role
+        left.password = right.password
 
     operator = (left &Mongo::Db, right &Mongo::Db):
         same bool = left.client == right.client

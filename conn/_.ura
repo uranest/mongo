@@ -6,3 +6,4 @@ struct Db:
 
     use "./open"
     use "./run"
+    use "./user"

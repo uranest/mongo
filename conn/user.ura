@@ -1,0 +1,28 @@
+fn addUser(user Mongo::User) Status:
+    if not self.ready():
+        return Status::fail("mongo is closed\n")
+    if user.name.size == 0:
+        return Status::fail("mongo addUser: name is empty\n")
+    self.hold()
+    cmdDoc Json = Json::object()
+    cmdDoc.put("createUser", Json::text(user.name))
+    cmdDoc.put("pwd", Json::text(user.password))
+    roles Json = Json::array()
+    if user.role.size > 0:
+        roles.add(Json::text(user.role))
+    cmdDoc.put("roles", roles)
+    cmd i8[] = self.bsonOf(cmdDoc.encode())
+    if cmd == []:
+        msg String = self.errorText()
+        self.release()
+        return Status::fail(msg)
+    reply i8[] = bson::bson_new()
+    ok bool = mongoc::mongoc_database_command_simple(self.database, cmd, [], reply, self.err)
+    bson::bson_destroy(cmd)
+    bson::bson_destroy(reply)
+    if not ok:
+        msg String = self.errorText()
+        self.release()
+        return Status::fail(msg)
+    self.release()
+    return Status::ok()

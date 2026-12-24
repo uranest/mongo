@@ -65,7 +65,9 @@ A dropped `Mongo::Db` closes itself. `close()` is still there when you want the 
 
 | Call | Result |
 |---|---|
+| `Mongo::User::new(name, role, password)` | account for `addUser` |
 | `Mongo::open(uri, name)` | `Promise<Mongo::Db>` |
+| `db.addUser(user)` | `Status`; creates the user with `user.role` when it is set |
 | `db.find(coll, filterJson)` / `db.find(coll, filter)` | `Promise<Json>` list, sorted by `id` |
 | `db.insert(coll, docJson)` / `db.insert(coll, doc)` | `Promise<i32>` assigned `id` |
 | `db.put(coll, doc)` | insert that document and return `Status` |
