@@ -1,9 +1,12 @@
 // uranest/mongo — libmongoc for ura.
 //
 //     use "@/mongo"
-//     match Mongo::Db::open("mongodb://127.0.0.1:27017", "app"):
-//         case ok(db): db.find("users", "{}")
-//         case fail(e): io::err(e.chars())
+//     db Mongo::Db = match Mongo::open("mongodb://127.0.0.1:27017", "app"):
+//                    case fail(why):
+//                        io::fatal(why)
+//                        return
+//                    case ok(got): got
+//     db.find("users", "{}")
 
 use "@/core"
 use "@/cstd"
@@ -13,6 +16,7 @@ use "@/json"
     use "./bindings"
     mod Mongo:
         use "./conn"
+        use "./open"
 
     operator = (left &Mongo::Db, right &Mongo::Db):
         same bool = left.client == right.client

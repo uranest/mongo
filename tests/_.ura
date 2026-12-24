@@ -3,10 +3,11 @@ use "@/json"
 use "@/mongo"
 use "@/test"
 
-db Mongo::Db = match Mongo::Db::open("mongodb://127.0.0.1:27017", "mongo-lib"):
-               case fail(e):   return test::bail("open", e.trim())
-               case pending(): return test::bail("open", "pending")
-               case ok(got):   got
+db Mongo::Db = match Mongo::open("mongodb://127.0.0.1:27017", "mongo-lib"):
+               case fail(why):
+                   io::fatal(why)
+                   return
+               case ok(got): got
 
 test::status("drop", db.drop("notes", "{}"))
 

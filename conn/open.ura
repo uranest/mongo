@@ -34,7 +34,7 @@ fn jsonOf(doc i8[]) String:
     bson::bson_free(raw)
     return text
 
-pub fn open(uri String, name String) Promise<Mongo::Db>:
+fn start(uri String, name String) Promise<Mongo::Db>:
     mongoc::mongoc_init()
     err i8[] = cstd::malloc(512)
     if err == []:

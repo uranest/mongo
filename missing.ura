@@ -14,7 +14,7 @@ mod Mongo:
         database i8[]
         err i8[]
 
-        pub fn open(uri String, name String) Promise<Mongo::Db>:
+        fn start(uri String, name String) Promise<Mongo::Db>:
             return Promise::fail(mongoMissHint())
 
         fn close() Status:
@@ -49,6 +49,10 @@ mod Mongo:
 
         fn count(coll String) i32:
             return -1
+
+    fn open(uri String, name String) Promise<Mongo::Db>:
+        hold Mongo::Db
+        return hold.start(uri, name)
 
 operator = (left &Mongo::Db, right &Mongo::Db):
     left.client = right.client

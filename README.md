@@ -23,14 +23,11 @@ use "@/json"
 use "@/mongo"
 
 fn main() i32:
-    db Mongo::Db = match Mongo::Db::open("mongodb://127.0.0.1:27017", "app"):
+    db Mongo::Db = match Mongo::open("mongodb://127.0.0.1:27017", "app"):
                    case fail(why):
-                       io::err(why.chars())
+                       io::fatal(why)
                        return 1
-                   case pending():
-                       return 1
-                   case ok(got):
-                       got
+                   case ok(got): got
 
     note Json = Json::object()
     note.put("text", Json::text("hello"))
@@ -68,7 +65,7 @@ A dropped `Mongo::Db` closes itself. `close()` is still there when you want the 
 
 | Call | Result |
 |---|---|
-| `Mongo::Db::open(uri, name)` | `Promise<Mongo::Db>` |
+| `Mongo::open(uri, name)` | `Promise<Mongo::Db>` |
 | `db.find(coll, filterJson)` / `db.find(coll, filter)` | `Promise<Json>` list, sorted by `id` |
 | `db.insert(coll, docJson)` / `db.insert(coll, doc)` | `Promise<i32>` assigned `id` |
 | `db.put(coll, doc)` | insert that document and return `Status` |
@@ -88,9 +85,10 @@ bindings/mongoc.ura
 conn/_.ura
 conn/open.ura
 conn/run.ura
+open.ura
 ```
 
-If the library is missing, `Mongo::Db::open` fails with a clear reason.
+If the library is missing, `Mongo::open` fails with a clear reason.
 
 ## Install
 
